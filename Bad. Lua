@@ -1,0 +1,109 @@
+local URL = "https://raw.githubusercontent.com/keluakelua84-cell/ZINCO-V3/refs/heads/main/ZINCO.%20LUA"
+
+local src = game:HttpGet(URL)
+
+-- only the inventory icon builder changes. everything else is the original script.
+local ICONS = [=[
+local SKIP_KEYS = {
+    Description = true, ImageId = true, ItemGUID = true, RarityName = true,
+    AmmoType = true, OverrideAmmoType = true, DisplayName = true,
+}
+
+local function toolLabel(tool)
+    local attrs = tool:GetAttributes()
+    local dn = attrs.DisplayName
+    if type(dn) == "string" and dn ~= "" then return dn end
+    if tool.ToolTip ~= "" then return tool.ToolTip end
+    if attrs.Locked == true then return "Fists" end
+    if attrs.MagSize ~= nil or (attrs.AmmoType ~= nil and attrs.Recoil ~= nil) then
+        local a = attrs.OverrideAmmoType or attrs.AmmoType
+        local name = (type(a) == "string" and a ~= "") and (a:sub(1, 1):upper() .. a:sub(2)) or "Gun"
+        if attrs.MagSize ~= nil then name = name .. " " .. tostring(attrs.MagSize) end
+        return name
+    end
+    if attrs.HealthRestoreAmount ~= nil then return "Heal" end
+    if attrs.StaminaRestoreAmount ~= nil or attrs.SpeedMultiplier ~= nil then return "Energy" end
+    if attrs.MopCashPercentageIncrease ~= nil then return "Mop" end
+    for k, v in pairs(attrs) do
+        if not SKIP_KEYS[k] and type(v) == "string" and v ~= "" and v ~= "melee"
+            and not v:find("^rbxassetid") and not v:find("^{") then
+            return (v:gsub("(%l)(%u)", "%1 %2"))
+        end
+    end
+    local isMelee = attrs.cone_angle ~= nil
+    for _, v in pairs(attrs) do
+        if v == "melee" then isMelee = true end
+    end
+    if isMelee then return "Melee" end
+    return tool.Name
+end
+
+local function buildIcons(o, list)
+    for _, c in ipairs(o.row:GetChildren()) do
+        if not c:IsA("UIListLayout") then c:Destroy() end
+    end
+    for _, entry in ipairs(list) do
+        local tool = entry.tool
+        local slot = Instance.new("Frame")
+        slot.Size = UDim2.fromOffset(38, 38)
+        slot.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+        slot.BackgroundTransparency = 0.25
+        slot.BorderSizePixel = 0
+        slot.Parent = o.row
+        corner(slot, 6)
+
+        local st = Instance.new("UIStroke")
+        st.Thickness = entry.equipped and 2 or 1
+        st.Color = entry.equipped and Config.Accent or Color3.fromRGB(90, 90, 100)
+        st.Parent = slot
+
+        local function label()
+            local t = Instance.new("TextLabel")
+            t.Size = UDim2.new(1, -4, 1, -4)
+            t.Position = UDim2.fromOffset(2, 2)
+            t.BackgroundTransparency = 1
+            t.Font = Enum.Font.GothamBold
+            t.TextSize = 9
+            t.TextWrapped = true
+            t.TextColor3 = Color3.fromRGB(240, 240, 240)
+            t.Text = toolLabel(tool)
+            t.Parent = slot
+        end
+
+        local tex = tool.TextureId
+        -- 93909275221626 is the game's shared placeholder picture: it is the white X
+        if tex ~= "" and not tex:find("93909275221626", 1, true) then
+            local img = Instance.new("ImageLabel")
+            img.Size = UDim2.new(1, -6, 1, -6)
+            img.Position = UDim2.fromOffset(3, 3)
+            img.BackgroundTransparency = 1
+            img.ScaleType = Enum.ScaleType.Fit
+            img.ImageTransparency = 1
+            img.Image = tex
+            img.Parent = slot
+            task.spawn(function()
+                local t0 = os.clock()
+                while img.Parent and not img.IsLoaded and os.clock() - t0 < 2 do task.wait(0.1) end
+                if not img.Parent then return end
+                if img.IsLoaded then
+                    img.ImageTransparency = 0
+                else
+                    img:Destroy()
+                    label()
+                end
+            end)
+        else
+            label()
+        end
+    end
+end
+
+]=]
+
+local s = src:find("local function buildIcons", 1, true)
+local e = src:find("local function updateInventory", 1, true)
+if s and e then
+    src = src:sub(1, s - 1) .. ICONS .. src:sub(e)
+end
+
+loadstring(src)()
